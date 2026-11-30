@@ -18,17 +18,11 @@ class NotificationService
         $usersToNotify = $this->getUsersToNotifyForComment($ticket, $commenter);
         
         foreach ($usersToNotify as $user) {
-            Notification::create([
-                'user_id' => $user->id,
-                'type' => 'comment_added',
-                'title' => 'New Comment on Ticket',
-                'message' => "{$commenter->name} added a comment on ticket {$ticket->title}",
-                'data' => [
-                    'ticket_id' => $ticket->id,
-                    'comment_id' => $comment->id,
-                    'commenter_id' => $commenter->id,
-                    'commenter_name' => $commenter->name,
-                ],
+            $this->storeAndPush($user, 'comment_added', 'Komentar baru', "{$commenter->name} menulis komentar di tiket {$ticket->name}.", [
+                'ticket_id' => $ticket->id,
+                'comment_id' => $comment->id,
+                'commenter_id' => $commenter->id,
+                'commenter_name' => $commenter->name,
             ]);
         }
     }
@@ -41,18 +35,32 @@ class NotificationService
         $usersToNotify = $this->getUsersToNotifyForComment($ticket, $commenter);
         
         foreach ($usersToNotify as $user) {
-            Notification::create([
-                'user_id' => $user->id,
-                'type' => 'comment_updated',
-                'title' => 'Comment Updated',
-                'message' => "{$commenter->name} updated a comment on ticket {$ticket->title}",
-                'data' => [
-                    'ticket_id' => $ticket->id,
-                    'comment_id' => $comment->id,
-                    'commenter_id' => $commenter->id,
-                    'commenter_name' => $commenter->name,
-                ],
+            $this->storeAndPush($user, 'comment_updated', 'Komentar diubah', "{$commenter->name} mengubah komentar di tiket {$ticket->name}.", [
+                'ticket_id' => $ticket->id,
+                'comment_id' => $comment->id,
+                'commenter_id' => $commenter->id,
+                'commenter_name' => $commenter->name,
             ]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function storeAndPush(User $user, string $type, string $title, string $message, array $data): void
+    {
+        $notification = Notification::create([
+            'user_id' => $user->id,
+            'type' => $type,
+            'title' => $title,
+            'message' => $message,
+            'data' => $data,
+        ]);
+
+        try {
+            app(FcmClient::class)->sendToUser($user, $notification);
+        } catch (\Throwable $exception) {
+            report($exception);
         }
     }
 
