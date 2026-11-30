@@ -28,6 +28,11 @@ class Project extends Model
         'pinned_date' => 'datetime',
     ];
 
+    public function scopeNewestFirst($query)
+    {
+        return $query->orderByDesc('projects.created_at')->orderByDesc('projects.id');
+    }
+
     // Helper method to check if project is pinned
     public function getIsPinnedAttribute(): bool
     {

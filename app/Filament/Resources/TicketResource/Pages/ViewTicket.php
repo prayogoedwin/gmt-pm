@@ -170,6 +170,7 @@ class ViewTicket extends ViewRecord
                                             'To Do' => 'warning',
                                             'In Progress' => 'info',
                                             'Review' => 'primary',
+                                            'Revision' => 'danger',
                                             'Done' => 'success',
                                             default => 'gray',
                                         }),

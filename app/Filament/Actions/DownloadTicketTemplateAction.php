@@ -31,6 +31,7 @@ class DownloadTicketTemplateAction
                                     $query->whereRaw('1=1'); // Show all projects for super admin
                                 }
                             })
+                            ->newestFirst()
                             ->pluck('name', 'id')
                             ->toArray();
                     })

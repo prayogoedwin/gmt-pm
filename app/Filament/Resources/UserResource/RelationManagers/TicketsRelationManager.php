@@ -52,6 +52,7 @@ class TicketsRelationManager extends RelationManager
                         'To Do' => 'warning',
                         'In Progress' => 'info',
                         'Review' => 'primary',
+                        'Revision' => 'danger',
                         'Done' => 'success',
                         default => 'gray',
                     })

@@ -42,9 +42,9 @@ class TicketTimeline extends Page implements HasForms
             $user = Auth::user();
 
             if ($user->hasRole('super_admin')) {
-                $this->projects = Project::all();
+                $this->projects = Project::query()->newestFirst()->get();
             } else {
-                $this->projects = $user->projects ?? collect();
+                $this->projects = $user->projects()->newestFirst()->get();
             }
 
             if ($project_id && $this->projects->contains('id', $project_id)) {

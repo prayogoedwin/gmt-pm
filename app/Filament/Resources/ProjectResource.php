@@ -48,7 +48,7 @@ class ProjectResource extends Resource
                     ->afterOrEqual('start_date'),
                 Forms\Components\Toggle::make('create_default_statuses')
                     ->label('Use Default Ticket Statuses')
-                    ->helperText('Create standard Backlog, To Do, In Progress, Review, and Done statuses automatically')
+                    ->helperText('Create standard Backlog, To Do, In Progress, Review, Revision, and Done statuses automatically')
                     ->default(true)
                     ->dehydrated(false)
                     ->visible(fn ($livewire) => $livewire instanceof Pages\CreateProject),
@@ -149,6 +149,7 @@ class ProjectResource extends Resource
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make()
             ])
+            ->defaultSort('created_at', 'desc')
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),

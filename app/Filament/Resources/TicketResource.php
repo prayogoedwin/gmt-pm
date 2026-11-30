@@ -58,10 +58,10 @@ class TicketResource extends Resource
                     ->label('Project')
                     ->options(function () {
                         if (auth()->user()->hasRole(['super_admin'])) {
-                            return Project::pluck('name', 'id')->toArray();
+                            return Project::query()->newestFirst()->pluck('name', 'id')->toArray();
                         }
 
-                        return auth()->user()->projects()->pluck('name', 'projects.id')->toArray();
+                        return auth()->user()->projects()->newestFirst()->pluck('projects.name', 'projects.id')->toArray();
                     })
                     ->default($projectId)
                     ->required()
@@ -249,10 +249,10 @@ class TicketResource extends Resource
                     ->label('Project')
                     ->options(function () {
                         if (auth()->user()->hasRole(['super_admin'])) {
-                            return Project::pluck('name', 'id')->toArray();
+                            return Project::query()->newestFirst()->pluck('name', 'id')->toArray();
                         }
-            
-                        return auth()->user()->projects()->pluck('name', 'projects.id')->toArray();
+
+                        return auth()->user()->projects()->newestFirst()->pluck('projects.name', 'projects.id')->toArray();
                     })
                     ->searchable()
                     ->preload(),

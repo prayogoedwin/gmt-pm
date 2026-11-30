@@ -63,6 +63,7 @@ class RecentActivityTable extends BaseWidget
                         'To Do', 'Backlog' => 'gray',
                         'In Progress', 'Doing' => 'warning', 
                         'Review', 'Testing' => 'info',
+                        'Revision' => 'danger',
                         'Done', 'Completed' => 'success',
                         'Cancelled', 'Blocked' => 'danger',
                         default => 'primary',

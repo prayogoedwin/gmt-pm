@@ -40,6 +40,7 @@ class ImportTicketsAction
                                             $query->whereRaw('1=1');
                                         }
                                     })
+                                    ->newestFirst()
                                     ->pluck('name', 'id')
                                     ->toArray();
                             })

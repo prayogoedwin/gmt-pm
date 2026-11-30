@@ -57,9 +57,9 @@ class EpicsOverview extends Page
         $user = auth()->user();
 
         if ($user->hasRole('super_admin')) {
-            $this->availableProjects = Project::orderBy('name')->get();
+            $this->availableProjects = Project::query()->newestFirst()->get();
         } else {
-            $this->availableProjects = $user->projects()->orderBy('name')->get();
+            $this->availableProjects = $user->projects()->newestFirst()->get();
         }
     }
 

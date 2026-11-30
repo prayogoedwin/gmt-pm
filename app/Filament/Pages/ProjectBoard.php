@@ -45,9 +45,9 @@ class ProjectBoard extends Page
     public function mount($project_id = null): void
     {
         if (auth()->user()->hasRole(['super_admin'])) {
-            $this->projects = Project::all();
+            $this->projects = Project::query()->newestFirst()->get();
         } else {
-            $this->projects = auth()->user()->projects;
+            $this->projects = auth()->user()->projects()->newestFirst()->get();
         }
 
         if ($project_id && $this->projects->contains('id', $project_id)) {
