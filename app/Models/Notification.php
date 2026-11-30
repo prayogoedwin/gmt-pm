@@ -26,6 +26,13 @@ class Notification extends Model
     {
         return $query->whereNull('read_at');
     }
+    
+    public function markAsRead(): void
+    {
+        if ($this->read_at === null) {
+            $this->update(['read_at' => now()]);
+        }
+    }
 
     public function scopeRead(Builder $query): Builder
     {
