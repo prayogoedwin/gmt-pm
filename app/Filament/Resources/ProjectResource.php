@@ -201,22 +201,7 @@ class ProjectResource extends Resource
                             $end = $start->copy()->endOfYear();
                         }
 
-                        $periodStart = $start->toDateString();
-                        $periodEnd = $end->toDateString();
-
-                        return $query
-                            ->where(function (Builder $query) use ($periodEnd): void {
-                                $query->whereNull('start_date')
-                                    ->orWhereDate('start_date', '<=', $periodEnd);
-                            })
-                            ->where(function (Builder $query) use ($periodStart): void {
-                                $query->whereNull('end_date')
-                                    ->orWhereDate('end_date', '>=', $periodStart);
-                            })
-                            ->where(function (Builder $query): void {
-                                $query->whereNotNull('start_date')
-                                    ->orWhereNotNull('end_date');
-                            });
+                        return $query->activeDuring($start, $end);
                     })
                     ->indicateUsing(function (array $data): array {
                         $indicators = [];

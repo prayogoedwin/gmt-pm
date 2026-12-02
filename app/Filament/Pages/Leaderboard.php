@@ -51,12 +51,12 @@ class Leaderboard extends Page implements HasForms
 
     public function getLeaderboardData(): array
     {
-        $users = User::withCount('projects')->orderBy('name')->get();
+        $users = User::orderBy('name')->get();
         $leaderboardData = [];
 
         foreach ($users as $user) {
             $stats = $this->getUserStats($user->id);
-            $stats['projects_joined'] = (int) $user->projects_count;
+            $stats['projects_joined'] = $this->countProjectsInPeriod($user);
             $totalScore = $this->calculateContributionScore($stats);
             
             if ($totalScore > 0) { // Only include users with contributions
@@ -139,6 +139,15 @@ class Leaderboard extends Page implements HasForms
                 'projects_joined' => 0,
             ];
         }
+    }
+
+    private function countProjectsInPeriod(User $user): int
+    {
+        $dateRange = $this->getDateRangeFromTimeRange();
+
+        return $user->projects()
+            ->activeDuring($dateRange['start']->copy(), $dateRange['end']->copy())
+            ->count();
     }
 
     private function getUserActiveDays(int $userId): int

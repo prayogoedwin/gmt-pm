@@ -33,6 +33,26 @@ class Project extends Model
         return $query->orderByDesc('projects.created_at')->orderByDesc('projects.id');
     }
 
+    public function scopeActiveDuring($query, Carbon $start, Carbon $end)
+    {
+        $periodStart = $start->toDateString();
+        $periodEnd = $end->toDateString();
+
+        return $query
+            ->where(function ($query) use ($periodEnd) {
+                $query->whereNull('projects.start_date')
+                    ->orWhereDate('projects.start_date', '<=', $periodEnd);
+            })
+            ->where(function ($query) use ($periodStart) {
+                $query->whereNull('projects.end_date')
+                    ->orWhereDate('projects.end_date', '>=', $periodStart);
+            })
+            ->where(function ($query) {
+                $query->whereNotNull('projects.start_date')
+                    ->orWhereNotNull('projects.end_date');
+            });
+    }
+
     // Helper method to check if project is pinned
     public function getIsPinnedAttribute(): bool
     {
