@@ -16,6 +16,8 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Carbon;
+use Filament\Tables\Enums\FiltersLayout;
 
 class ProjectResource extends Resource
 {
@@ -145,6 +147,76 @@ class ProjectResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->filters([
+                Tables\Filters\Filter::make('period')
+                    ->label('Period')
+                    ->form([
+                        Forms\Components\Select::make('year')
+                            ->label('Year')
+                            ->placeholder('All years')
+                            ->options(function (): array {
+                                $current = (int) Carbon::now()->year;
+                                $years = [];
+
+                                for ($year = $current; $year >= 2025; $year--) {
+                                    $years[$year] = (string) $year;
+                                }
+
+                                return $years;
+                            }),
+                        Forms\Components\Select::make('month')
+                            ->label('Month')
+                            ->placeholder('All months')
+                            ->options(collect(range(1, 12))->mapWithKeys(
+                                fn (int $month): array => [$month => Carbon::create()->month($month)->format('F')]
+                            )->all()),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        if (empty($data['year'])) {
+                            return $query;
+                        }
+
+                        $year = (int) $data['year'];
+
+                        if (! empty($data['month'])) {
+                            $start = Carbon::create($year, (int) $data['month'], 1)->startOfMonth();
+                            $end = $start->copy()->endOfMonth();
+                        } else {
+                            $start = Carbon::create($year, 1, 1)->startOfYear();
+                            $end = $start->copy()->endOfYear();
+                        }
+
+                        $periodStart = $start->toDateString();
+                        $periodEnd = $end->toDateString();
+
+                        return $query
+                            ->where(function (Builder $query) use ($periodEnd): void {
+                                $query->whereNull('start_date')
+                                    ->orWhereDate('start_date', '<=', $periodEnd);
+                            })
+                            ->where(function (Builder $query) use ($periodStart): void {
+                                $query->whereNull('end_date')
+                                    ->orWhereDate('end_date', '>=', $periodStart);
+                            })
+                            ->where(function (Builder $query): void {
+                                $query->whereNotNull('start_date')
+                                    ->orWhereNotNull('end_date');
+                            });
+                    })
+                    ->indicateUsing(function (array $data): ?string {
+                        if (empty($data['year'])) {
+                            return null;
+                        }
+
+                        if (! empty($data['month'])) {
+                            return Carbon::create((int) $data['year'], (int) $data['month'], 1)->format('F Y');
+                        }
+
+                        return (string) $data['year'];
+                    }),
+            ])
+            ->filtersLayout(FiltersLayout::AboveContent)
+            ->filtersFormColumns(2)
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make()
