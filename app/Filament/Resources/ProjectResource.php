@@ -6,6 +6,7 @@ use App\Filament\Actions\ImportTicketsAction;
 use App\Filament\Resources\ProjectResource\Pages;
 use App\Filament\Resources\ProjectResource\RelationManagers;
 use App\Models\Project;
+use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Indicator;
 
 class ProjectResource extends Resource
 {
@@ -151,27 +153,40 @@ class ProjectResource extends Resource
                 Tables\Filters\Filter::make('period')
                     ->label('Period')
                     ->form([
-                        Forms\Components\Select::make('year')
-                            ->label('Year')
-                            ->placeholder('All years')
-                            ->options(function (): array {
-                                $current = (int) Carbon::now()->year;
-                                $years = [];
+                        Forms\Components\Grid::make(3)->schema([
+                            Forms\Components\Select::make('year')
+                                ->label('Year')
+                                ->placeholder('All years')
+                                ->options(function (): array {
+                                    $current = (int) Carbon::now()->year;
+                                    $years = [];
 
-                                for ($year = $current; $year >= 2025; $year--) {
-                                    $years[$year] = (string) $year;
-                                }
+                                    for ($year = $current; $year >= 2025; $year--) {
+                                        $years[$year] = (string) $year;
+                                    }
 
-                                return $years;
-                            }),
-                        Forms\Components\Select::make('month')
-                            ->label('Month')
-                            ->placeholder('All months')
-                            ->options(collect(range(1, 12))->mapWithKeys(
-                                fn (int $month): array => [$month => Carbon::create()->month($month)->format('F')]
-                            )->all()),
+                                    return $years;
+                                }),
+                            Forms\Components\Select::make('month')
+                                ->label('Month')
+                                ->placeholder('All months')
+                                ->options(collect(range(1, 12))->mapWithKeys(
+                                    fn (int $month): array => [$month => Carbon::create()->month($month)->format('F')]
+                                )->all()),
+                            Forms\Components\Select::make('user_id')
+                                ->label('Member')
+                                ->placeholder('All members')
+                                ->searchable()
+                                ->options(fn (): array => User::query()->orderBy('name')->pluck('name', 'id')->all()),
+                        ]),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
+                        if (! empty($data['user_id'])) {
+                            $query->whereHas('members', function (Builder $members) use ($data): void {
+                                $members->where('users.id', $data['user_id']);
+                            });
+                        }
+
                         if (empty($data['year'])) {
                             return $query;
                         }
@@ -203,20 +218,26 @@ class ProjectResource extends Resource
                                     ->orWhereNotNull('end_date');
                             });
                     })
-                    ->indicateUsing(function (array $data): ?string {
-                        if (empty($data['year'])) {
-                            return null;
+                    ->indicateUsing(function (array $data): array {
+                        $indicators = [];
+
+                        if (! empty($data['year'])) {
+                            $label = ! empty($data['month'])
+                                ? Carbon::create((int) $data['year'], (int) $data['month'], 1)->format('F Y')
+                                : (string) $data['year'];
+                            $indicators[] = Indicator::make($label)->removeField('year');
                         }
 
-                        if (! empty($data['month'])) {
-                            return Carbon::create((int) $data['year'], (int) $data['month'], 1)->format('F Y');
+                        if (! empty($data['user_id'])) {
+                            $name = User::query()->whereKey($data['user_id'])->value('name') ?? 'Member';
+                            $indicators[] = Indicator::make($name)->removeField('user_id');
                         }
 
-                        return (string) $data['year'];
+                        return $indicators;
                     }),
             ])
             ->filtersLayout(FiltersLayout::AboveContent)
-            ->filtersFormColumns(2)
+            ->filtersFormColumns(1)
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make()
