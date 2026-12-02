@@ -37,20 +37,23 @@ class Project extends Model
     {
         $periodStart = $start->toDateString();
         $periodEnd = $end->toDateString();
+        $createdFrom = $start->copy()->startOfDay()->utc();
+        $createdTo = $end->copy()->endOfDay()->utc();
 
-        return $query
-            ->where(function ($query) use ($periodEnd) {
-                $query->whereNull('projects.start_date')
-                    ->orWhereDate('projects.start_date', '<=', $periodEnd);
-            })
-            ->where(function ($query) use ($periodStart) {
-                $query->whereNull('projects.end_date')
-                    ->orWhereDate('projects.end_date', '>=', $periodStart);
-            })
-            ->where(function ($query) {
-                $query->whereNotNull('projects.start_date')
-                    ->orWhereNotNull('projects.end_date');
-            });
+        return $query->where(function ($query) use ($periodStart, $periodEnd, $createdFrom, $createdTo) {
+            $query->where(function ($query) use ($periodStart, $periodEnd) {
+                $query->where(function ($query) use ($periodEnd) {
+                    $query->whereNull('projects.start_date')
+                        ->orWhereDate('projects.start_date', '<=', $periodEnd);
+                })->where(function ($query) use ($periodStart) {
+                    $query->whereNull('projects.end_date')
+                        ->orWhereDate('projects.end_date', '>=', $periodStart);
+                })->where(function ($query) {
+                    $query->whereNotNull('projects.start_date')
+                        ->orWhereNotNull('projects.end_date');
+                });
+            })->orWhereBetween('projects.created_at', [$createdFrom, $createdTo]);
+        });
     }
 
     // Helper method to check if project is pinned
