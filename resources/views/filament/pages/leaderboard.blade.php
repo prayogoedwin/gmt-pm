@@ -8,8 +8,26 @@
                     <x-filament::input.select wire:model.live="timeRange">
                         <option value="7days">Last 7 Days</option>
                         <option value="30days">Last 30 Days</option>
+                        <option value="year">Year</option>
                     </x-filament::input.select>
                 </x-filament::input.wrapper>
+                @if($timeRange === 'year')
+                    <x-filament::input.wrapper>
+                        <x-filament::input.select wire:model.live="filterYear">
+                            @foreach($this->getYearOptions() as $year)
+                                <option value="{{ $year }}">{{ $year }}</option>
+                            @endforeach
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                    <x-filament::input.wrapper>
+                        <x-filament::input.select wire:model.live="filterMonth">
+                            <option value="">All months</option>
+                            @foreach(range(1, 12) as $month)
+                                <option value="{{ $month }}">{{ \Illuminate\Support\Carbon::create()->month($month)->format('F') }}</option>
+                            @endforeach
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                @endif
             </div>
             
             <!-- Top Count Selector -->
@@ -93,8 +111,14 @@
                                     </div>
                                 </div>
                                 
-                                <!-- Mobile: Stats in 2x2 Grid -->
+                                <!-- Mobile: Stats -->
                                 <div class="grid grid-cols-2 gap-3">
+                                    <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                        <p class="text-lg font-bold text-gray-900 dark:text-white">
+                                            {{ number_format($entry['stats']['projects_joined']) }}
+                                        </p>
+                                        <p class="text-xs text-gray-600 dark:text-gray-400 font-medium">Projects</p>
+                                    </div>
                                     <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                                         <p class="text-lg font-bold text-gray-900 dark:text-white">
                                             {{ number_format($entry['stats']['tickets_created']) }}
@@ -165,6 +189,12 @@
                                 
                                 <!-- Right Side: Stats in Horizontal Layout -->
                                 <div class="flex items-center gap-6 flex-shrink-0">
+                                    <div class="text-center">
+                                        <p class="text-xl font-bold text-gray-900 dark:text-white">
+                                            {{ number_format($entry['stats']['projects_joined']) }}
+                                        </p>
+                                        <p class="text-xs text-gray-600 dark:text-gray-400 font-medium">Projects</p>
+                                    </div>
                                     <div class="text-center">
                                         <p class="text-xl font-bold text-gray-900 dark:text-white">
                                             {{ number_format($entry['stats']['tickets_created']) }}

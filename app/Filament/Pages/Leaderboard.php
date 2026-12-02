@@ -24,8 +24,15 @@ class Leaderboard extends Page implements HasForms
     protected static ?string $navigationGroup = 'Analytics';
     protected static ?string $slug = 'leaderboard';
 
-    public string $timeRange = '7days'; // Changed from 'thisweek' to '7days'
-    public int $topCount = 10; // Number of top contributors to show
+    public string $timeRange = '7days';
+    public int $topCount = 10;
+    public int $filterYear;
+    public string $filterMonth = '';
+
+    public function mount(): void
+    {
+        $this->filterYear = (int) Carbon::now(config('app.timezone'))->year;
+    }
 
     public function getSubheading(): ?string
     {
@@ -44,11 +51,12 @@ class Leaderboard extends Page implements HasForms
 
     public function getLeaderboardData(): array
     {
-        $users = User::orderBy('name')->get();
+        $users = User::withCount('projects')->orderBy('name')->get();
         $leaderboardData = [];
-        
+
         foreach ($users as $user) {
             $stats = $this->getUserStats($user->id);
+            $stats['projects_joined'] = (int) $user->projects_count;
             $totalScore = $this->calculateContributionScore($stats);
             
             if ($totalScore > 0) { // Only include users with contributions
@@ -127,7 +135,8 @@ class Leaderboard extends Page implements HasForms
                 'tickets_created' => 0,
                 'status_changes' => 0,
                 'comments_made' => 0,
-                'active_days' => 0
+                'active_days' => 0,
+                'projects_joined' => 0,
             ];
         }
     }
@@ -194,6 +203,7 @@ class Leaderboard extends Page implements HasForms
                 'start' => $endDate->copy()->subDays(29),
                 'end' => $endDate
             ],
+            'year' => $this->selectedYearRange(),
             default => [
                 'start' => $endDate->copy()->subDays(6),
                 'end' => $endDate
@@ -201,13 +211,56 @@ class Leaderboard extends Page implements HasForms
         };
     }
 
+    /**
+     * @return array{start: Carbon, end: Carbon}
+     */
+    private function selectedYearRange(): array
+    {
+        $year = $this->filterYear ?: (int) Carbon::now(config('app.timezone'))->year;
+        $timezone = config('app.timezone');
+
+        if ($this->filterMonth !== '') {
+            $start = Carbon::create($year, (int) $this->filterMonth, 1, 0, 0, 0, $timezone)->startOfMonth();
+
+            return [
+                'start' => $start,
+                'end' => $start->copy()->endOfMonth(),
+            ];
+        }
+
+        $start = Carbon::create($year, 1, 1, 0, 0, 0, $timezone)->startOfYear();
+
+        return [
+            'start' => $start,
+            'end' => $start->copy()->endOfYear(),
+        ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getYearOptions(): array
+    {
+        $current = (int) Carbon::now(config('app.timezone'))->year;
+        $years = [];
+
+        for ($year = $current; $year >= 2025; $year--) {
+            $years[] = $year;
+        }
+
+        return $years;
+    }
+
     public function getTimeRangeLabel(): string
     {
         return match($this->timeRange) {
             '7days' => 'Last 7 Days',
-            '30days' => 'Last 30 Days', 
+            '30days' => 'Last 30 Days',
             'thisweek' => 'This Week',
             '1month' => 'Last Month',
+            'year' => $this->filterMonth !== ''
+                ? Carbon::create($this->filterYear, (int) $this->filterMonth, 1)->format('F Y')
+                : (string) ($this->filterYear ?: Carbon::now(config('app.timezone'))->year),
             default => 'Last 7 Days'
         };
     }
