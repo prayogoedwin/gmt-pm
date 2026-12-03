@@ -45,9 +45,47 @@ class NotificationService
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @return array{status: string, title: string, body: string}
      */
-    private function storeAndPush(User $user, string $type, string $title, string $message, array $data): void
+    public function sendTest(User $user): array
+    {
+        $result = $this->storeAndPush(
+            $user,
+            'test',
+            'Notifikasi percobaan',
+            'Ini pesan uji dari GMT-PM. Kalau muncul di HP, push notification sudah jalan.',
+            [],
+        );
+
+        return match ($result['reason']) {
+            'credentials' => [
+                'status' => 'warning',
+                'title' => 'Tersimpan, push belum aktif',
+                'body' => 'Notifikasi masuk di aplikasi, tetapi server belum bisa mengirim push.',
+            ],
+            'device' => [
+                'status' => 'warning',
+                'title' => 'Tersimpan, HP belum terdaftar',
+                'body' => $user->name.' belum login di aplikasi Android, jadi tidak ada perangkat untuk push.',
+            ],
+            'failed' => [
+                'status' => 'danger',
+                'title' => 'Push gagal',
+                'body' => 'Notifikasi tersimpan, tetapi Firebase menolak pengiriman.',
+            ],
+            default => [
+                'status' => 'success',
+                'title' => 'Notifikasi terkirim',
+                'body' => 'Push terkirim ke '.$result['sent'].' perangkat '.$user->name.'.',
+            ],
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{devices: int, sent: int, failed: int, reason: string|null}
+     */
+    private function storeAndPush(User $user, string $type, string $title, string $message, array $data): array
     {
         $notification = Notification::create([
             'user_id' => $user->id,
@@ -58,9 +96,11 @@ class NotificationService
         ]);
 
         try {
-            app(FcmClient::class)->sendToUser($user, $notification);
+            return app(FcmClient::class)->sendToUser($user, $notification);
         } catch (\Throwable $exception) {
             report($exception);
+
+            return ['devices' => 0, 'sent' => 0, 'failed' => 0, 'reason' => 'failed'];
         }
     }
 

@@ -12,27 +12,48 @@ use Throwable;
 
 class FcmClient
 {
-    public function sendToUser(User $user, Notification $notification): void
+    /**
+     * @return array{devices: int, sent: int, failed: int, reason: string|null}
+     */
+    public function sendToUser(User $user, Notification $notification): array
     {
         $credentials = $this->credentials();
 
         if ($credentials === null) {
-            return;
+            return ['devices' => 0, 'sent' => 0, 'failed' => 0, 'reason' => 'credentials'];
         }
 
         $tokens = DeviceToken::query()
             ->where('user_id', $user->id)
             ->pluck('token');
 
-        foreach ($tokens as $token) {
-            $this->send($credentials, $token, $notification);
+        if ($tokens->isEmpty()) {
+            return ['devices' => 0, 'sent' => 0, 'failed' => 0, 'reason' => 'device'];
         }
+
+        $sent = 0;
+        $failed = 0;
+
+        foreach ($tokens as $token) {
+            if ($this->send($credentials, $token, $notification)) {
+                $sent++;
+            } else {
+                $failed++;
+            }
+        }
+
+        return [
+            'devices' => $tokens->count(),
+            'sent' => $sent,
+            'failed' => $failed,
+            'reason' => $sent > 0 ? null : 'failed',
+        ];
     }
 
     /**
      * @param  array<string, mixed>  $credentials
      */
-    private function send(array $credentials, string $deviceToken, Notification $notification): void
+    private function send(array $credentials, string $deviceToken, Notification $notification): bool
     {
         try {
             $accessToken = $this->accessToken($credentials);
@@ -55,14 +76,22 @@ class FcmClient
                     ],
                 ]);
 
-            if ($response->status() === 404 || $response->status() === 400) {
-                $error = $response->json('error.details.0.errorCode') ?? $response->json('error.status');
-                if (in_array($error, ['UNREGISTERED', 'INVALID_ARGUMENT'], true)) {
-                    DeviceToken::query()->where('token', $deviceToken)->delete();
-                }
+            if ($response->successful()) {
+                return true;
             }
+
+            $error = $response->json('error.details.0.errorCode') ?? $response->json('error.status');
+            if (in_array($error, ['UNREGISTERED', 'INVALID_ARGUMENT'], true)) {
+                DeviceToken::query()->where('token', $deviceToken)->delete();
+            }
+
+            Log::warning('FCM send rejected', ['status' => $response->status(), 'error' => $error]);
+
+            return false;
         } catch (Throwable $exception) {
             Log::warning('FCM send failed: '.$exception->getMessage());
+
+            return false;
         }
     }
 

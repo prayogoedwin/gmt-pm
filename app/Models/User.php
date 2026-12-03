@@ -81,6 +81,11 @@ class User extends Authenticatable
         $this->assignedTickets()->syncWithoutDetaching($ticket->id);
     }
 
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
+
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class)->orderBy('created_at', 'desc');

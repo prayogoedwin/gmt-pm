@@ -5,8 +5,10 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\RelationManagers;
 use App\Models\User;
+use App\Services\NotificationService;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -127,6 +129,34 @@ class UserResource extends Resource
                     ->query(fn (Builder $query): Builder => $query->whereNull('email_verified_at')),
             ])
             ->actions([
+                Tables\Actions\Action::make('testNotification')
+                    ->label('Test notif')
+                    ->icon('heroicon-o-bell')
+                    ->requiresConfirmation()
+                    ->modalHeading('Kirim notifikasi percobaan')
+                    ->modalDescription(function (User $record): string {
+                        $devices = $record->deviceTokens()->count();
+                        $target = $devices === 0
+                            ? 'HP user ini belum terdaftar, jadi push tidak terkirim sampai dia login di aplikasi.'
+                            : 'Push dikirim ke '.$devices.' perangkat.';
+
+                        return 'Kirim notifikasi uji ke '.$record->name.'. '.$target;
+                    })
+                    ->modalSubmitActionLabel('Kirim')
+                    ->action(function (User $record): void {
+                        $result = app(NotificationService::class)->sendTest($record);
+                        $notice = Notification::make()
+                            ->title($result['title'])
+                            ->body($result['body']);
+
+                        match ($result['status']) {
+                            'warning' => $notice->warning(),
+                            'danger' => $notice->danger(),
+                            default => $notice->success(),
+                        };
+
+                        $notice->send();
+                    }),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\ViewAction::make(),
             ])
