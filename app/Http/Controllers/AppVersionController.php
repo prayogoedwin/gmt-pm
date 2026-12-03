@@ -3,20 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppVersion;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AppVersionController extends Controller
 {
-    public function latest(): StreamedResponse
+    public function latest(): RedirectResponse
     {
-        $version = AppVersion::query()
-            ->where('is_published', true)
-            ->orderByDesc('version_code')
-            ->orderByDesc('id')
-            ->firstOrFail();
-
-        return $this->send($version);
+        return redirect()->route('filament.admin.pages.download-app');
     }
 
     public function download(AppVersion $appVersion): StreamedResponse

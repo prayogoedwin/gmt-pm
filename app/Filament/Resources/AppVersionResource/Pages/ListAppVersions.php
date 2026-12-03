@@ -12,7 +12,7 @@ class ListAppVersions extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Versi dengan code terbesar ada di atas. Menu Download App mengambil versi published terakhir.';
+        return 'Versi dengan code terbesar ada di atas. Menu Download App menampilkan riwayat versi yang published.';
     }
 
     protected function getHeaderActions(): array
