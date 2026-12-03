@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\AppVersion;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 
@@ -33,6 +34,26 @@ class DownloadApp extends Page
     public function getSubheading(): ?string
     {
         return 'Aplikasi Android GMT-PM. Versi terbaru ada di kartu paling atas.';
+    }
+
+    public function canDelete(): bool
+    {
+        return auth()->user()?->hasRole('super_admin') === true;
+    }
+
+    public function deleteVersion(int $id): void
+    {
+        abort_unless($this->canDelete(), 403);
+
+        $version = AppVersion::query()->findOrFail($id);
+        $label = $version->version;
+        $version->delete();
+
+        Notification::make()
+            ->title('Versi '.$label.' dihapus')
+            ->body('Data dan file APK sudah dihapus.')
+            ->success()
+            ->send();
     }
 
     /**
