@@ -75,7 +75,9 @@ return [
             'AccountWidget', 'FilamentInfoWidget',
         ],
 
-        'resources' => [],
+        'resources' => [
+            'AppVersionResource',
+        ],
     ],
 
     'discovery' => [

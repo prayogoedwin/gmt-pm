@@ -1,12 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Livewire\ExternalLogin;
-use App\Livewire\ExternalDashboard;
+use App\Http\Controllers\AppVersionController;
 use App\Http\Controllers\Auth\GoogleController;
+use App\Livewire\ExternalDashboard;
+use App\Livewire\ExternalLogin;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/app/download', [AppVersionController::class, 'latest'])->name('app-versions.latest');
+    Route::get('/app/versions/{appVersion}/download', [AppVersionController::class, 'download'])->name('app-versions.download');
 });
 
 // Google Authentication Routes
