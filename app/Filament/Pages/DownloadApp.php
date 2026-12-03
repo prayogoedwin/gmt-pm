@@ -32,7 +32,7 @@ class DownloadApp extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Versi terbaru ada di paling atas. Pilih versi yang ingin diunduh.';
+        return 'Aplikasi Android GMT-PM. Versi terbaru ada di kartu paling atas.';
     }
 
     /**
