@@ -17,8 +17,8 @@ class KepegawaianController extends Controller
         $own = $request->user()->karyawan;
 
         $karyawan = $manages
-            ? Karyawan::query()->with('jabatan')->orderBy('nama')->get()
-            : collect($own ? [$own->load('jabatan')] : []);
+            ? Karyawan::query()->with(['jabatan', 'user'])->orderBy('nama')->get()
+            : collect($own ? [$own->load(['jabatan', 'user'])] : []);
 
         $slips = GajiBulanan::query()
             ->with('karyawan:id,nama,nip')
@@ -35,7 +35,8 @@ class KepegawaianController extends Controller
                 'id' => $item->id,
                 'nama' => $item->nama,
                 'nip' => $item->nip,
-                'email' => $item->email,
+                'user_id' => $item->user_id,
+                'email' => $item->user?->email,
                 'jabatan' => $item->jabatan?->nama,
                 'gaji_pokok' => $item->gaji_pokok,
                 'status' => $item->status,

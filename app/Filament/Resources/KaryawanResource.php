@@ -12,7 +12,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Builder;
 
 class KaryawanResource extends Resource
 {
@@ -33,11 +33,24 @@ class KaryawanResource extends Resource
         return $form->schema([
             Forms\Components\TextInput::make('nama')->required()->maxLength(255),
             Forms\Components\TextInput::make('nip')->label('NIP / HP')->required()->maxLength(30),
-            Forms\Components\TextInput::make('email')->email()->maxLength(255),
-            Forms\Components\TextInput::make('password')
-                ->password()
-                ->dehydrated(false)
-                ->helperText('Isi hanya jika ingin membuat atau mengganti password akun GMT PM.'),
+            Forms\Components\Select::make('user_id')
+                ->label('Akun')
+                ->options(function (?Karyawan $record): array {
+                    return User::query()
+                        ->where(function (Builder $query) use ($record): void {
+                            $query->whereDoesntHave('karyawan');
+                            if ($record?->user_id) {
+                                $query->orWhere('id', $record->user_id);
+                            }
+                        })
+                        ->orderBy('name')
+                        ->get()
+                        ->mapWithKeys(fn (User $user): array => [$user->id => $user->name.' ('.$user->email.')'])
+                        ->all();
+                })
+                ->searchable()
+                ->required()
+                ->unique(ignoreRecord: true),
             Forms\Components\Select::make('jabatan_id')
                 ->label('Jabatan')
                 ->options(fn () => Jabatan::query()->orderBy('nama')->pluck('nama', 'id'))
@@ -62,38 +75,14 @@ class KaryawanResource extends Resource
                 Tables\Columns\TextColumn::make('jabatan.nama')->label('Jabatan'),
                 Tables\Columns\TextColumn::make('gaji_pokok')->label('Gaji pokok')->formatStateUsing(fn ($state) => 'Rp '.number_format((int) $state, 0, ',', '.')),
                 Tables\Columns\TextColumn::make('status')->badge(),
-                Tables\Columns\TextColumn::make('user.email')->label('Akun'),
+                Tables\Columns\TextColumn::make('user.name')
+                    ->label('Akun')
+                    ->formatStateUsing(fn (?string $state, Karyawan $record): string => $record->user ? $state.' ('.$record->user->email.')' : '—'),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ]);
-    }
-
-    public static function syncAccount(Karyawan $karyawan, ?string $password): void
-    {
-        $email = strtolower(trim((string) $karyawan->email));
-        if ($email === '') {
-            return;
-        }
-
-        $user = User::query()->where('email', $email)->first();
-        if (! $user) {
-            $user = User::query()->create([
-                'name' => $karyawan->nama,
-                'email' => $email,
-                'password' => $password !== null && $password !== '' ? $password : Str::password(12, symbols: false),
-            ]);
-        } else {
-            $user->name = $karyawan->nama;
-            if ($password !== null && $password !== '') {
-                $user->password = $password;
-            }
-            $user->save();
-        }
-
-        $karyawan->user()->associate($user);
-        $karyawan->save();
     }
 
     public static function canViewAny(): bool
