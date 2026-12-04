@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\KepegawaianController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProjectController;
@@ -22,6 +23,8 @@ Route::prefix('v1')->group(function () {
         Route::get('tickets/{ticket}', [TicketController::class, 'show']);
         Route::patch('tickets/{ticket}', [TicketController::class, 'update']);
         Route::post('tickets/{ticket}/comments', [TicketController::class, 'comment']);
+
+        Route::get('kepegawaian', [KepegawaianController::class, 'index']);
 
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::post('notifications/read-all', [NotificationController::class, 'readAll']);

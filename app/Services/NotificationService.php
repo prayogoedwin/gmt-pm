@@ -83,6 +83,14 @@ class NotificationService
     }
 
     /**
+     * @param  array<string, mixed>  $data
+     */
+    public function notifyUser(User $user, string $type, string $title, string $message, array $data = []): void
+    {
+        $this->storeAndPush($user, $type, $title, $message, $data);
+    }
+
+    /**
      * @return array{status: string, title: string, body: string}
      */
     public function sendTest(User $user): array
