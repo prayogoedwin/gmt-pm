@@ -11,6 +11,19 @@ use Illuminate\Http\Request;
 
 class KepegawaianController extends Controller
 {
+    public function mine(Request $request): JsonResponse
+    {
+        $karyawan = $request->user()->karyawan?->load(['jabatan', 'user']);
+        $slips = $karyawan
+            ? $karyawan->gaji()->orderByDesc('tahun')->orderByDesc('bulan')->get()
+            : collect();
+
+        return response()->json([
+            'profile' => $karyawan ? $this->profile($karyawan) : null,
+            'slips' => $slips->map(fn (GajiBulanan $gaji): array => $this->slip($gaji))->values(),
+        ]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $manages = SimpegAccess::manages($request->user());
@@ -52,5 +65,42 @@ class KepegawaianController extends Controller
                 'note' => $gaji->note,
             ])->values(),
         ]);
+    }
+
+    /**
+     * @return array{nama: string, nip: string, email: ?string, jabatan: ?string, gaji_pokok: int, tanggal_masuk: ?string, telegram_chat_id: ?string, status: string}
+     */
+    private function profile(Karyawan $karyawan): array
+    {
+        return [
+            'nama' => $karyawan->nama,
+            'nip' => $karyawan->nip,
+            'email' => $karyawan->user?->email,
+            'jabatan' => $karyawan->jabatan?->nama,
+            'gaji_pokok' => $karyawan->gaji_pokok,
+            'tanggal_masuk' => $karyawan->tanggal_masuk?->toDateString(),
+            'telegram_chat_id' => $karyawan->telegram_chat_id,
+            'status' => $karyawan->status,
+        ];
+    }
+
+    /**
+     * @return array{id: int, bulan: int, tahun: int, gaji_pokok: int, bonus_bulanan: int, bonus_tahunan: int, bonus_lainnya: int, thr: int, total: int, tanggal_dibayarkan: ?string, note: ?string}
+     */
+    private function slip(GajiBulanan $gaji): array
+    {
+        return [
+            'id' => $gaji->id,
+            'bulan' => $gaji->bulan,
+            'tahun' => $gaji->tahun,
+            'gaji_pokok' => $gaji->gaji_pokok,
+            'bonus_bulanan' => $gaji->bonus_bulanan,
+            'bonus_tahunan' => $gaji->bonus_tahunan,
+            'bonus_lainnya' => $gaji->bonus_lainnya,
+            'thr' => $gaji->thr,
+            'total' => $gaji->total(),
+            'tanggal_dibayarkan' => $gaji->tanggal_dibayarkan?->toDateString(),
+            'note' => $gaji->note,
+        ];
     }
 }
