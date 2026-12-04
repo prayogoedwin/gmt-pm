@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\GajiBulanan;
 use App\Models\Karyawan;
+use App\Services\PayrollChart;
 use App\Support\SimpegAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,21 @@ class KepegawaianController extends Controller
             'profile' => $karyawan ? $this->profile($karyawan) : null,
             'slips' => $slips->map(fn (GajiBulanan $gaji): array => $this->slip($gaji))->values(),
         ]);
+    }
+
+    public function chart(Request $request): JsonResponse
+    {
+        $tahun = (string) $request->query('tahun', 'all');
+        $user = $request->user();
+        $chart = app(PayrollChart::class);
+
+        if (SimpegAccess::manages($user)) {
+            $karyawanId = $request->filled('karyawan_id') ? $request->integer('karyawan_id') : null;
+        } else {
+            $karyawanId = $user->karyawan?->id;
+        }
+
+        return response()->json($chart->series($karyawanId, $tahun));
     }
 
     public function index(Request $request): JsonResponse

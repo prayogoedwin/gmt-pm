@@ -25,6 +25,7 @@ Route::prefix('v1')->group(function () {
         Route::post('tickets/{ticket}/comments', [TicketController::class, 'comment']);
 
         Route::get('kepegawaian/saya', [KepegawaianController::class, 'mine']);
+        Route::get('kepegawaian/grafik', [KepegawaianController::class, 'chart']);
         Route::get('kepegawaian', [KepegawaianController::class, 'index']);
 
         Route::get('notifications', [NotificationController::class, 'index']);
