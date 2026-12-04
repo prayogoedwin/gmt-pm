@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Notification;
 use App\Models\Ticket;
 use App\Models\TicketComment;
+use App\Models\TicketStatus;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -40,6 +41,43 @@ class NotificationService
                 'comment_id' => $comment->id,
                 'commenter_id' => $commenter->id,
                 'commenter_name' => $commenter->name,
+            ]);
+        }
+    }
+
+    public function notifyStatusChanged(Ticket $ticket, ?int $actorId, mixed $fromStatusId, mixed $toStatusId): void
+    {
+        $to = TicketStatus::query()->find($toStatusId);
+
+        if ($to === null) {
+            return;
+        }
+
+        $from = $fromStatusId ? TicketStatus::query()->find($fromStatusId) : null;
+        $actor = $actorId ? User::query()->find($actorId) : null;
+        $actorName = $actor?->name ?? 'Seseorang';
+
+        $ticket->loadMissing('project');
+
+        if ($ticket->project === null) {
+            return;
+        }
+
+        $members = $ticket->project->members()
+            ->when($actorId, fn ($query) => $query->where('users.id', '!=', $actorId))
+            ->get();
+
+        $message = $from
+            ? "{$actorName} memindahkan tiket {$ticket->name} dari {$from->name} ke {$to->name}."
+            : "{$actorName} mengubah status tiket {$ticket->name} menjadi {$to->name}.";
+
+        foreach ($members as $member) {
+            $this->storeAndPush($member, 'status_changed', 'Status tiket berubah', $message, [
+                'ticket_id' => $ticket->id,
+                'from_status' => $from?->name,
+                'to_status' => $to->name,
+                'actor_id' => $actorId,
+                'actor_name' => $actorName,
             ]);
         }
     }

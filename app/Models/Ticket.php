@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\NotificationService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use function Illuminate\Support\defer;
 
 class Ticket extends Model
 {
@@ -49,13 +51,35 @@ class Ticket extends Model
         });
 
         static::updating(function ($ticket) {
-            if ($ticket->isDirty('ticket_status_id')) {
-                TicketHistory::create([
-                    'ticket_id' => $ticket->id,
-                    'user_id' => auth()->id(),
-                    'ticket_status_id' => $ticket->ticket_status_id,
-                ]);
+            if (! $ticket->isDirty('ticket_status_id')) {
+                return;
             }
+
+            TicketHistory::create([
+                'ticket_id' => $ticket->id,
+                'user_id' => auth()->id(),
+                'ticket_status_id' => $ticket->ticket_status_id,
+            ]);
+
+            $ticketId = $ticket->id;
+            $actorId = auth()->id();
+            $fromStatusId = $ticket->getOriginal('ticket_status_id');
+            $toStatusId = $ticket->ticket_status_id;
+
+            defer(function () use ($ticketId, $actorId, $fromStatusId, $toStatusId): void {
+                $fresh = Ticket::query()->find($ticketId);
+
+                if ($fresh === null) {
+                    return;
+                }
+
+                app(NotificationService::class)->notifyStatusChanged(
+                    $fresh,
+                    $actorId !== null ? (int) $actorId : null,
+                    $fromStatusId,
+                    $toStatusId,
+                );
+            });
         });
     }
 
