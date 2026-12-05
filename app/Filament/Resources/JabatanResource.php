@@ -4,7 +4,6 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\JabatanResource\Pages;
 use App\Models\Jabatan;
-use App\Support\SimpegAccess;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -50,26 +49,6 @@ class JabatanResource extends Resource
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ]);
-    }
-
-    public static function canViewAny(): bool
-    {
-        return SimpegAccess::manages();
-    }
-
-    public static function canCreate(): bool
-    {
-        return SimpegAccess::manages();
-    }
-
-    public static function canEdit($record): bool
-    {
-        return SimpegAccess::manages();
-    }
-
-    public static function canDelete($record): bool
-    {
-        return SimpegAccess::manages();
     }
 
     public static function getPages(): array

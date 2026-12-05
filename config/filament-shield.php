@@ -79,9 +79,6 @@ return [
 
         'resources' => [
             'AppVersionResource',
-            'JabatanResource',
-            'KaryawanResource',
-            'GajiBulananResource',
             'SimpegAuditResource',
         ],
     ],

@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Models\Karyawan;
 use App\Services\PayrollChart;
-use App\Support\SimpegAccess;
 use Filament\Pages\Page;
 
 class GrafikGaji extends Page
@@ -29,7 +28,7 @@ class GrafikGaji extends Page
 
     public static function canAccess(): bool
     {
-        return SimpegAccess::manages();
+        return auth()->user()?->can('page_GrafikGaji') === true;
     }
 
     /**

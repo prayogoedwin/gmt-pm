@@ -41,11 +41,40 @@ class PayrollNotifier
         ];
     }
 
+    /**
+     * @return list<array{label: string, amount: string}>
+     */
+    public function components(GajiBulanan $gaji): array
+    {
+        $rows = [];
+
+        foreach ([
+            'Gaji pokok' => $gaji->gaji_pokok,
+            'Uang makan' => $gaji->uang_makan,
+            'Tunjangan masa kerja' => $gaji->tunjangan_masa_kerja,
+            'Tunjangan jabatan' => $gaji->tunjangan_jabatan,
+            'Bonus bulanan' => $gaji->bonus_bulanan,
+            'Bonus tahunan' => $gaji->bonus_tahunan,
+            'Bonus lainnya' => $gaji->bonus_lainnya,
+            'THR' => $gaji->thr,
+        ] as $label => $amount) {
+            if ((int) $amount > 0) {
+                $rows[] = ['label' => $label, 'amount' => $this->rupiah((int) $amount)];
+            }
+        }
+
+        return $rows;
+    }
+
+    public function rupiah(int $amount): string
+    {
+        return 'Rp '.number_format($amount, 0, ',', '.');
+    }
+
     public function slipText(GajiBulanan $gaji): string
     {
         $karyawan = $gaji->karyawan;
         $nama = $karyawan?->nama ?: 'Karyawan';
-        $nip = $karyawan?->nip ?: '—';
         $bulan = $this->bulan((int) $gaji->bulan);
         $lines = [
             'Halo '.$nama.',',
@@ -54,24 +83,32 @@ class PayrollNotifier
             '',
             'Slip Gaji — GMT',
             'Periode: '.$bulan.' '.$gaji->tahun,
-            'NIP: '.$nip,
         ];
 
-        foreach ([
-            'Gaji Pokok' => $gaji->gaji_pokok,
-            'Bonus Bulanan' => $gaji->bonus_bulanan,
-            'Bonus Tahunan' => $gaji->bonus_tahunan,
-            'Bonus Lainnya' => $gaji->bonus_lainnya,
-            'THR' => $gaji->thr,
-        ] as $label => $amount) {
-            if ($amount > 0) {
-                $lines[] = $label.': '.$this->rupiah($amount);
-            }
+        $nip = trim((string) $karyawan?->nip);
+        if ($nip !== '') {
+            $lines[] = 'NIP: '.$nip;
         }
 
-        $lines[] = 'Total Diterima: '.$this->rupiah($gaji->total());
-        $lines[] = 'Tgl Dibayarkan: '.($gaji->tanggal_dibayarkan?->format('Y-m-d') ?: '—');
-        $lines[] = 'Note: '.(trim((string) $gaji->note) !== '' ? $gaji->note : '—');
+        $jabatan = trim((string) $karyawan?->jabatan?->nama);
+        if ($jabatan !== '') {
+            $lines[] = 'Jabatan: '.$jabatan;
+        }
+
+        foreach ($this->components($gaji) as $row) {
+            $lines[] = $row['label'].': '.$row['amount'];
+        }
+
+        $lines[] = 'Total diterima: '.$this->rupiah($gaji->total());
+
+        if ($gaji->tanggal_dibayarkan) {
+            $lines[] = 'Tgl dibayarkan: '.$gaji->tanggal_dibayarkan->format('Y-m-d');
+        }
+
+        $note = trim((string) $gaji->note);
+        if ($note !== '') {
+            $lines[] = 'Note: '.$note;
+        }
 
         return implode("\n", $lines);
     }
@@ -107,8 +144,4 @@ class PayrollNotifier
         ][$bulan] ?? (string) $bulan;
     }
 
-    private function rupiah(int $amount): string
-    {
-        return 'Rp '.number_format($amount, 0, ',', '.');
-    }
 }

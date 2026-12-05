@@ -14,6 +14,6 @@ class SimpegAccess
             return false;
         }
 
-        return $user->hasRole('super_admin') || $user->hasRole('hrd');
+        return $user->can('view_any_karyawan');
     }
 }

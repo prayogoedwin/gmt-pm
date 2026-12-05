@@ -12,6 +12,8 @@ class GajiBulanan extends Model
         'karyawan_id',
         'gaji_pokok',
         'uang_makan',
+        'tunjangan_masa_kerja',
+        'tunjangan_jabatan',
         'bonus_bulanan',
         'bonus_tahunan',
         'bonus_lainnya',
@@ -29,6 +31,8 @@ class GajiBulanan extends Model
         return [
             'gaji_pokok' => 'integer',
             'uang_makan' => 'integer',
+            'tunjangan_masa_kerja' => 'integer',
+            'tunjangan_jabatan' => 'integer',
             'bonus_bulanan' => 'integer',
             'bonus_tahunan' => 'integer',
             'bonus_lainnya' => 'integer',
@@ -54,6 +58,8 @@ class GajiBulanan extends Model
     {
         return $this->gaji_pokok
             + $this->uang_makan
+            + $this->tunjangan_masa_kerja
+            + $this->tunjangan_jabatan
             + $this->bonus_bulanan
             + $this->bonus_tahunan
             + $this->bonus_lainnya

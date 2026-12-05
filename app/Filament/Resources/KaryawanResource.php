@@ -6,7 +6,6 @@ use App\Filament\Resources\KaryawanResource\Pages;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\User;
-use App\Support\SimpegAccess;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -57,6 +56,8 @@ class KaryawanResource extends Resource
                 ->searchable(),
             Forms\Components\TextInput::make('gaji_pokok')->numeric()->prefix('Rp')->required()->default(0),
             Forms\Components\TextInput::make('uang_makan')->numeric()->prefix('Rp')->default(0),
+            Forms\Components\TextInput::make('tunjangan_masa_kerja')->label('Tunjangan masa kerja')->numeric()->prefix('Rp')->default(0),
+            Forms\Components\TextInput::make('tunjangan_jabatan')->label('Tunjangan jabatan')->numeric()->prefix('Rp')->default(0),
             Forms\Components\DatePicker::make('tanggal_masuk'),
             Forms\Components\TextInput::make('telegram_chat_id')->label('Telegram chat ID')->maxLength(30),
             Forms\Components\Select::make('status')
@@ -83,26 +84,6 @@ class KaryawanResource extends Resource
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ]);
-    }
-
-    public static function canViewAny(): bool
-    {
-        return SimpegAccess::manages();
-    }
-
-    public static function canCreate(): bool
-    {
-        return SimpegAccess::manages();
-    }
-
-    public static function canEdit($record): bool
-    {
-        return SimpegAccess::manages();
-    }
-
-    public static function canDelete($record): bool
-    {
-        return SimpegAccess::manages();
     }
 
     public static function getPages(): array

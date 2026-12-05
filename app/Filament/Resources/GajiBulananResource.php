@@ -6,7 +6,6 @@ use App\Filament\Resources\GajiBulananResource\Pages;
 use App\Models\GajiBulanan;
 use App\Models\Karyawan;
 use App\Services\PayrollNotifier;
-use App\Support\SimpegAccess;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Set;
@@ -42,12 +41,16 @@ class GajiBulananResource extends Resource
                     $karyawan = $state ? Karyawan::query()->find($state) : null;
                     $set('gaji_pokok', $karyawan?->gaji_pokok ?? 0);
                     $set('uang_makan', $karyawan?->uang_makan ?? 0);
+                    $set('tunjangan_masa_kerja', $karyawan?->tunjangan_masa_kerja ?? 0);
+                    $set('tunjangan_jabatan', $karyawan?->tunjangan_jabatan ?? 0);
                 })
                 ->required(),
             Forms\Components\TextInput::make('bulan')->numeric()->minValue(1)->maxValue(12)->required(),
             Forms\Components\TextInput::make('tahun')->numeric()->minValue(2000)->maxValue(2100)->required(),
             Forms\Components\TextInput::make('gaji_pokok')->numeric()->prefix('Rp')->required()->default(0),
             Forms\Components\TextInput::make('uang_makan')->numeric()->prefix('Rp')->default(0),
+            Forms\Components\TextInput::make('tunjangan_masa_kerja')->label('Tunjangan masa kerja')->numeric()->prefix('Rp')->default(0),
+            Forms\Components\TextInput::make('tunjangan_jabatan')->label('Tunjangan jabatan')->numeric()->prefix('Rp')->default(0),
             Forms\Components\TextInput::make('bonus_bulanan')->numeric()->prefix('Rp')->default(0),
             Forms\Components\TextInput::make('bonus_tahunan')->numeric()->prefix('Rp')->default(0),
             Forms\Components\TextInput::make('bonus_lainnya')->numeric()->prefix('Rp')->default(0),
@@ -73,6 +76,11 @@ class GajiBulananResource extends Resource
                 Tables\Columns\TextColumn::make('notified_at')->label('Dikirim')->dateTime('d M Y H:i')->placeholder('Belum'),
             ])
             ->actions([
+                Tables\Actions\Action::make('cetak')
+                    ->label('Cetak slip')
+                    ->icon('heroicon-o-printer')
+                    ->url(fn (GajiBulanan $record): string => route('gaji.slip', $record))
+                    ->openUrlInNewTab(),
                 Tables\Actions\Action::make('kirim')
                     ->label('Kirim slip')
                     ->icon('heroicon-o-paper-airplane')
@@ -109,6 +117,8 @@ class GajiBulananResource extends Resource
                 'karyawan_id' => $karyawan->id,
                 'gaji_pokok' => $karyawan->gaji_pokok,
                 'uang_makan' => $karyawan->uang_makan,
+                'tunjangan_masa_kerja' => $karyawan->tunjangan_masa_kerja,
+                'tunjangan_jabatan' => $karyawan->tunjangan_jabatan,
                 'bulan' => $bulan,
                 'tahun' => $tahun,
                 'created_by' => auth()->id(),
@@ -117,26 +127,6 @@ class GajiBulananResource extends Resource
         });
 
         return ['created' => $created, 'skipped' => $skipped];
-    }
-
-    public static function canViewAny(): bool
-    {
-        return SimpegAccess::manages();
-    }
-
-    public static function canCreate(): bool
-    {
-        return SimpegAccess::manages();
-    }
-
-    public static function canEdit($record): bool
-    {
-        return SimpegAccess::manages();
-    }
-
-    public static function canDelete($record): bool
-    {
-        return SimpegAccess::manages();
     }
 
     public static function getPages(): array

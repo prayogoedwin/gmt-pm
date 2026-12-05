@@ -17,6 +17,8 @@ class Karyawan extends Model
         'jabatan_id',
         'gaji_pokok',
         'uang_makan',
+        'tunjangan_masa_kerja',
+        'tunjangan_jabatan',
         'tanggal_masuk',
         'telegram_chat_id',
         'status',
@@ -27,6 +29,8 @@ class Karyawan extends Model
         return [
             'gaji_pokok' => 'integer',
             'uang_makan' => 'integer',
+            'tunjangan_masa_kerja' => 'integer',
+            'tunjangan_jabatan' => 'integer',
             'tanggal_masuk' => 'date',
         ];
     }
