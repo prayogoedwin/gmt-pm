@@ -61,6 +61,7 @@ class FcmClient
                 'notification_id' => (string) $notification->id,
                 'type' => (string) $notification->type,
                 'ticket_id' => (string) ($notification->data['ticket_id'] ?? ''),
+                'url' => (string) ($notification->data['url'] ?? ''),
             ];
 
             $response = Http::withToken($accessToken)

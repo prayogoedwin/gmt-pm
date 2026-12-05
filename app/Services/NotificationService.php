@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\AppVersion;
+use App\Models\DeviceToken;
 use App\Models\Notification;
 use App\Models\Project;
 use App\Models\Ticket;
@@ -97,6 +99,44 @@ class NotificationService
             'actor_id' => $actor?->id,
             'actor_name' => $actorName,
         ]);
+    }
+
+    /**
+     * @return array{users: int, sent: int, failed: int, reason: string|null}
+     */
+    public function notifyMandatoryUpdate(AppVersion $version): array
+    {
+        $url = route('app-versions.public', $version);
+        $userIds = DeviceToken::query()->distinct()->pluck('user_id');
+        $users = User::query()->whereIn('id', $userIds)->get();
+        $sent = 0;
+        $failed = 0;
+        $reason = $users->isEmpty() ? 'device' : null;
+
+        foreach ($users as $user) {
+            $result = $this->storeAndPush(
+                $user,
+                'app_update',
+                'Update wajib',
+                'Versi '.$version->version.' siap diunduh. Ketuk notifikasi ini untuk membuka halaman unduh.',
+                [
+                    'url' => $url,
+                    'version' => $version->version,
+                    'version_code' => $version->version_code,
+                ],
+            );
+
+            $sent += $result['sent'];
+            $failed += $result['failed'];
+            $reason ??= $result['reason'];
+        }
+
+        return [
+            'users' => $users->count(),
+            'sent' => $sent,
+            'failed' => $failed,
+            'reason' => $sent > 0 ? null : $reason,
+        ];
     }
 
     /**

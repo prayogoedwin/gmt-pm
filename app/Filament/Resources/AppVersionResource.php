@@ -4,7 +4,10 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\AppVersionResource\Pages;
 use App\Models\AppVersion;
+use App\Services\NotificationService;
 use Filament\Forms;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Storage;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -139,6 +142,47 @@ class AppVersionResource extends Resource
                     ->icon('heroicon-o-arrow-down-tray')
                     ->url(fn (AppVersion $record): string => route('app-versions.download', $record))
                     ->openUrlInNewTab(),
+                Tables\Actions\Action::make('wajibUpdate')
+                    ->label('Wajib update')
+                    ->icon('heroicon-o-bell-alert')
+                    ->color('danger')
+                    ->visible(fn (AppVersion $record): bool => static::managesVersions() && $record->is_published)
+                    ->requiresConfirmation()
+                    ->modalHeading('Kirim update wajib')
+                    ->modalDescription(fn (AppVersion $record): string => 'Push dikirim ke setiap HP yang sudah login. Ketukan notifikasi membuka aplikasi, lalu diarahkan ke unduhan versi '.$record->version.' tanpa login.')
+                    ->modalSubmitActionLabel('Kirim')
+                    ->action(function (AppVersion $record): void {
+                        $path = $record->storedApkPath();
+
+                        if ($path === null || ! Storage::disk('local')->exists($path)) {
+                            Notification::make()->title('File APK tidak ditemukan')->danger()->send();
+
+                            return;
+                        }
+
+                        $result = app(NotificationService::class)->notifyMandatoryUpdate($record);
+                        $notice = Notification::make();
+
+                        if ($result['sent'] > 0) {
+                            $notice->title('Update wajib terkirim')
+                                ->body('Push terkirim ke '.$result['sent'].' perangkat.')
+                                ->success();
+                        } elseif ($result['reason'] === 'credentials') {
+                            $notice->title('Push belum aktif')
+                                ->body('Notifikasi tersimpan, tetapi server belum bisa mengirim push.')
+                                ->warning();
+                        } elseif ($result['reason'] === 'device') {
+                            $notice->title('Belum ada HP terdaftar')
+                                ->body('Belum ada pengguna yang login di aplikasi Android.')
+                                ->warning();
+                        } else {
+                            $notice->title('Push gagal')
+                                ->body('Firebase menolak pengiriman.')
+                                ->danger();
+                        }
+
+                        $notice->send();
+                    }),
                 Tables\Actions\Action::make('publish')
                     ->label('Publish')
                     ->icon('heroicon-o-check-circle')

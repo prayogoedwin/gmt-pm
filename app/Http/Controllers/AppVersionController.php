@@ -27,6 +27,13 @@ class AppVersionController extends Controller
         return $this->send($appVersion);
     }
 
+    public function publicDownload(AppVersion $appVersion): StreamedResponse
+    {
+        abort_unless($appVersion->is_published, 404);
+
+        return $this->send($appVersion);
+    }
+
     private function send(AppVersion $appVersion): StreamedResponse
     {
         $path = $appVersion->storedApkPath();

@@ -11,6 +11,8 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/unduh/{appVersion}', [AppVersionController::class, 'publicDownload'])->name('app-versions.public');
+
 Route::middleware('auth')->group(function () {
     Route::get('/admin/gaji/{gaji}/slip', GajiSlipController::class)->name('gaji.slip');
     Route::get('/app/download', [AppVersionController::class, 'latest'])->name('app-versions.latest');
