@@ -9,6 +9,7 @@ use App\Services\PayrollNotifier;
 use App\Support\SimpegAccess;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -36,6 +37,12 @@ class GajiBulananResource extends Resource
                 ->label('Karyawan')
                 ->options(fn () => Karyawan::query()->orderBy('nama')->pluck('nama', 'id'))
                 ->searchable()
+                ->live()
+                ->afterStateUpdated(function (mixed $state, Set $set): void {
+                    $karyawan = $state ? Karyawan::query()->find($state) : null;
+                    $set('gaji_pokok', $karyawan?->gaji_pokok ?? 0);
+                    $set('uang_makan', $karyawan?->uang_makan ?? 0);
+                })
                 ->required(),
             Forms\Components\TextInput::make('bulan')->numeric()->minValue(1)->maxValue(12)->required(),
             Forms\Components\TextInput::make('tahun')->numeric()->minValue(2000)->maxValue(2100)->required(),
