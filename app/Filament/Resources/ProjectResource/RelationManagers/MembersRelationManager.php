@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\ProjectResource\RelationManagers;
 
+use App\Models\Project;
+use App\Models\User;
+use App\Services\NotificationService;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
@@ -44,7 +47,22 @@ class MembersRelationManager extends RelationManager
                 Tables\Actions\AttachAction::make()
                     ->preloadRecordSelect()
                     ->recordSelectSearchColumns(['name', 'email'])
-                    ->label('Add Member'),
+                    ->label('Add Member')
+                    ->after(function (array $data): void {
+                        $member = User::query()->find($data['recordId'] ?? null);
+                        $project = $this->getOwnerRecord();
+                        $actor = auth()->user();
+
+                        if (! $member instanceof User || ! $project instanceof Project) {
+                            return;
+                        }
+
+                        app(NotificationService::class)->notifyProjectMemberAdded(
+                            $project,
+                            $member,
+                            $actor instanceof User ? $actor : null,
+                        );
+                    }),
             ])
             ->actions([
                 Tables\Actions\DetachAction::make()

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Notification;
+use App\Models\Project;
 use App\Models\Ticket;
 use App\Models\TicketComment;
 use App\Models\TicketStatus;
@@ -80,6 +81,22 @@ class NotificationService
                 'actor_name' => $actorName,
             ]);
         }
+    }
+
+    public function notifyProjectMemberAdded(Project $project, User $member, ?User $actor): void
+    {
+        if ($actor !== null && $actor->id === $member->id) {
+            return;
+        }
+
+        $actorName = $actor?->name ?? 'Seseorang';
+
+        $this->storeAndPush($member, 'project_member_added', 'Kamu masuk project', "{$actorName} menambahkan kamu ke project {$project->name}.", [
+            'project_id' => $project->id,
+            'project_name' => $project->name,
+            'actor_id' => $actor?->id,
+            'actor_name' => $actorName,
+        ]);
     }
 
     /**
