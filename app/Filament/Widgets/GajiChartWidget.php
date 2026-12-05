@@ -9,7 +9,7 @@ class GajiChartWidget extends ChartWidget
 {
     protected static ?string $heading = 'Grafik total gaji';
 
-    protected static ?string $description = 'Batang = total per bulan. Garis = persen kenaikan dibanding bulan sebelumnya.';
+    protected static ?string $description = 'Garis = total gaji per bulan, supaya tren kenaikan dari waktu ke waktu lebih jelas.';
 
     protected static ?string $maxHeight = '360px';
 
@@ -31,24 +31,16 @@ class GajiChartWidget extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'type' => 'bar',
                     'label' => 'Total gaji',
                     'data' => $series['values'],
-                    'backgroundColor' => '#111111',
-                    'borderRadius' => 6,
-                    'maxBarThickness' => 36,
-                    'yAxisID' => 'y',
-                ],
-                [
-                    'type' => 'line',
-                    'label' => '% kenaikan',
-                    'data' => $series['growth_pct'],
-                    'borderColor' => '#B42318',
-                    'backgroundColor' => '#B42318',
+                    'borderColor' => '#111111',
+                    'backgroundColor' => 'rgba(17, 17, 17, 0.08)',
                     'borderWidth' => 2,
-                    'tension' => 0.25,
-                    'spanGaps' => false,
-                    'yAxisID' => 'yPct',
+                    'tension' => 0,
+                    'fill' => true,
+                    'pointRadius' => 4,
+                    'pointHoverRadius' => 6,
+                    'pointBackgroundColor' => '#111111',
                 ],
             ],
             'labels' => $series['labels'],
@@ -57,7 +49,7 @@ class GajiChartWidget extends ChartWidget
 
     protected function getType(): string
     {
-        return 'bar';
+        return 'line';
     }
 
     protected function getOptions(): array
@@ -75,13 +67,7 @@ class GajiChartWidget extends ChartWidget
                 ],
                 'y' => [
                     'beginAtZero' => true,
-                    'position' => 'left',
                     'title' => ['display' => true, 'text' => 'Total gaji'],
-                ],
-                'yPct' => [
-                    'position' => 'right',
-                    'grid' => ['drawOnChartArea' => false],
-                    'title' => ['display' => true, 'text' => '% kenaikan'],
                 ],
             ],
             'responsive' => true,
