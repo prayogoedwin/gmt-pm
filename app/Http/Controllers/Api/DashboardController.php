@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use App\Models\Ticket;
+use App\Support\InProgressWork;
 use App\Support\MobileAccess;
 use Illuminate\Http\JsonResponse;
 
@@ -32,6 +33,8 @@ class DashboardController extends Controller
                 ->where('user_id', auth()->id())
                 ->whereNull('read_at')
                 ->count(),
+            'sees_team' => InProgressWork::seesEveryone(auth()->user()),
+            'in_progress' => InProgressWork::forViewer(auth()->user()),
         ]);
     }
 }

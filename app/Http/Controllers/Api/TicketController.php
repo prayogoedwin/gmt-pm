@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Epic;
+use App\Models\Project;
 use App\Models\Ticket;
 use App\Models\TicketComment;
+use App\Models\TicketPriority;
 use App\Models\TicketStatus;
 use App\Support\MobileAccess;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +15,66 @@ use Illuminate\Http\Request;
 
 class TicketController extends Controller
 {
+    public function store(Request $request, Project $project): JsonResponse
+    {
+        abort_unless(MobileAccess::canViewProject($project), 403, 'Project ini tidak bisa dibuka.');
+        abort_unless($request->user()->can('create_ticket'), 403, 'Anda tidak punya izin membuat tiket.');
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'ticket_status_id' => ['required', 'integer'],
+            'priority_id' => ['nullable', 'integer'],
+            'epic_id' => ['nullable', 'integer'],
+            'start_date' => ['nullable', 'date'],
+            'due_date' => ['nullable', 'date'],
+            'assignees' => ['nullable', 'array'],
+            'assignees.*' => ['integer'],
+        ]);
+
+        $status = TicketStatus::query()
+            ->where('project_id', $project->id)
+            ->whereKey($data['ticket_status_id'])
+            ->first();
+        abort_unless($status !== null, 422, 'Status tidak ada di project ini.');
+
+        if (! empty($data['priority_id'])) {
+            abort_unless(TicketPriority::query()->whereKey($data['priority_id'])->exists(), 422, 'Prioritas tidak ditemukan.');
+        }
+
+        if (! empty($data['epic_id'])) {
+            $epicExists = Epic::query()
+                ->where('project_id', $project->id)
+                ->whereKey($data['epic_id'])
+                ->exists();
+            abort_unless($epicExists, 422, 'Epic tidak ada di project ini.');
+        }
+
+        $ticket = Ticket::query()->create([
+            'project_id' => $project->id,
+            'ticket_status_id' => $status->id,
+            'priority_id' => $data['priority_id'] ?? null,
+            'epic_id' => $data['epic_id'] ?? null,
+            'name' => $data['name'],
+            'description' => $data['description'] ?? null,
+            'start_date' => $data['start_date'] ?? null,
+            'due_date' => $data['due_date'] ?? null,
+            'created_by' => $request->user()->id,
+        ]);
+
+        $memberIds = $project->members()->pluck('users.id')->all();
+        $requested = collect($data['assignees'] ?? [])->map(fn ($id) => (int) $id)->unique()->values();
+        $validAssignees = $requested->filter(fn (int $id) => in_array($id, $memberIds, true))->values()->all();
+
+        if ($validAssignees === [] && in_array($request->user()->id, $memberIds, true)) {
+            $validAssignees = [$request->user()->id];
+        }
+
+        $ticket->assignees()->sync($validAssignees);
+
+        return $this->show($ticket);
+    }
+
     public function show(Ticket $ticket): JsonResponse
     {
         $this->authorizeTicket($ticket);

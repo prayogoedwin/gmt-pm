@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Models\TicketPriority;
 use App\Support\MobileAccess;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ProjectController extends Controller
 {
@@ -19,7 +21,7 @@ class ProjectController extends Controller
         return response()->json(['data' => $projects]);
     }
 
-    public function board(Project $project): JsonResponse
+    public function board(Request $request, Project $project): JsonResponse
     {
         abort_unless(MobileAccess::canViewProject($project), 403, 'Project ini tidak bisa dibuka.');
 
@@ -39,6 +41,7 @@ class ProjectController extends Controller
 
         return response()->json([
             'project' => $this->payload($project),
+            'can_create_ticket' => $request->user()->can('create_ticket'),
             'columns' => $project->ticketStatuses->map(function ($status) {
                 return [
                     'id' => $status->id,
@@ -65,6 +68,37 @@ class ProjectController extends Controller
                     })->values(),
                 ];
             })->values(),
+        ]);
+    }
+
+    public function ticketForm(Request $request, Project $project): JsonResponse
+    {
+        abort_unless(MobileAccess::canViewProject($project), 403, 'Project ini tidak bisa dibuka.');
+        abort_unless($request->user()->can('create_ticket'), 403, 'Anda tidak punya izin membuat tiket.');
+
+        $statuses = $project->ticketStatuses()->orderBy('sort_order')->get(['id', 'name', 'color', 'sort_order']);
+
+        return response()->json([
+            'project' => $this->payload($project),
+            'default_status_id' => $statuses->first()?->id,
+            'statuses' => $statuses->map(fn ($status) => [
+                'id' => $status->id,
+                'name' => $status->name,
+                'color' => $status->color,
+            ])->values(),
+            'priorities' => TicketPriority::query()->orderBy('id')->get(['id', 'name', 'color'])->map(fn (TicketPriority $priority) => [
+                'id' => $priority->id,
+                'name' => $priority->name,
+                'color' => $priority->color,
+            ])->values(),
+            'epics' => $project->epics()->orderBy('name')->get(['id', 'name'])->map(fn ($epic) => [
+                'id' => $epic->id,
+                'name' => $epic->name,
+            ])->values(),
+            'members' => $project->members()->orderBy('users.name')->get(['users.id', 'users.name'])->map(fn ($user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+            ])->values(),
         ]);
     }
 
