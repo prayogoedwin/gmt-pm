@@ -20,15 +20,15 @@ class InProgressWork
     }
 
     /**
-     * @return list<array{user_id: int, user_name: string, tasks: list<array{id: int, name: string, uuid: string|null, project: string|null, project_id: int|null}>}>
+     * @return list<array{user_id: int, user_name: string, tasks: list<array{id: int, name: string, uuid: string|null, project: string|null, project_id: int|null, status: string|null}>}>
      */
     public static function forViewer(User $viewer): array
     {
         $seesEveryone = self::seesEveryone($viewer);
 
         $tickets = Ticket::query()
-            ->with(['project:id,name', 'assignees:id,name'])
-            ->whereHas('status', fn ($query) => $query->whereRaw('LOWER(name) = ?', ['in progress']))
+            ->with(['project:id,name', 'status:id,name', 'assignees:id,name'])
+            ->whereHas('status', fn ($query) => $query->whereRaw('LOWER(name) in (?, ?)', ['in progress', 'to do']))
             ->whereHas('assignees', function ($query) use ($viewer, $seesEveryone): void {
                 if (! $seesEveryone) {
                     $query->where('users.id', $viewer->id);
@@ -57,6 +57,7 @@ class InProgressWork
                     'uuid' => $ticket->uuid,
                     'project' => $ticket->project?->name,
                     'project_id' => $ticket->project_id,
+                    'status' => $ticket->status?->name,
                 ];
             }
         }
