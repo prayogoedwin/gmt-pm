@@ -89,7 +89,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h3 class="text-lg font-semibold text-gray-900">Project Tasks</h3>
-                        <p class="text-sm text-gray-600">All tasks in this project (ordered by creation date)</p>
+                        <p class="text-sm text-gray-600">All tasks in this project (newest first)</p>
                     </div>
                     
                     <!-- Filters -->

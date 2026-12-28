@@ -90,7 +90,8 @@ class ExternalDashboard extends Component
                           ->orWhere('uuid', 'like', '%' . $this->searchTerm . '%');
                 });
             })
-            ->orderBy('id', 'asc');
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     
         return $query->paginate(10);
     }
