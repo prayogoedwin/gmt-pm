@@ -16,6 +16,7 @@ class PayrollChart
      *     filter_label: string,
      *     labels: list<string>,
      *     values: list<int>,
+     *     pokok_values: list<int>,
      *     growth_pct: list<float|null>,
      *     avg_growth_pct: float|null,
      *     total: int,
@@ -24,7 +25,7 @@ class PayrollChart
      *     message: string
      * }
      */
-    public function series(?int $karyawanId, string $tahun): array
+    public function series(?int $karyawanId, string $tahun, bool $includePokok = false): array
     {
         $nowYear = (int) now()->year;
         $tahunRaw = $this->normalizeYear($tahun);
@@ -55,7 +56,7 @@ class PayrollChart
             }
         }
 
-        [$labels, $values] = $this->buckets($rows, $tahunRaw);
+        [$labels, $values, $pokokValues] = $this->buckets($rows, $tahunRaw);
         [$growth, $average] = $this->growth($values);
 
         $filterLabel = match ($tahunRaw) {
@@ -72,6 +73,7 @@ class PayrollChart
             'filter_label' => $filterLabel,
             'labels' => $labels,
             'values' => $values,
+            'pokok_values' => $includePokok ? $pokokValues : [],
             'growth_pct' => $growth,
             'avg_growth_pct' => $average,
             'total' => array_sum($values),
@@ -113,7 +115,7 @@ class PayrollChart
 
     /**
      * @param  \Illuminate\Support\Collection<int, GajiBulanan>  $rows
-     * @return array{0: list<string>, 1: list<int>}
+     * @return array{0: list<string>, 1: list<int>, 2: list<int>}
      */
     private function buckets($rows, string $tahunRaw): array
     {
@@ -121,18 +123,21 @@ class PayrollChart
 
         if ($tahunRaw !== 'all') {
             $series = array_fill(0, 12, 0);
+            $pokok = array_fill(0, 12, 0);
             foreach ($rows as $gaji) {
                 $month = (int) $gaji->bulan;
                 if ($month < 1 || $month > 12) {
                     continue;
                 }
                 $series[$month - 1] += $gaji->total();
+                $pokok[$month - 1] += (int) $gaji->gaji_pokok;
             }
 
-            return [$short, $series];
+            return [$short, $series, $pokok];
         }
 
         $bucket = [];
+        $pokokBucket = [];
         foreach ($rows as $gaji) {
             $year = (int) $gaji->tahun;
             $month = (int) $gaji->bulan;
@@ -141,18 +146,21 @@ class PayrollChart
             }
             $key = sprintf('%d-%02d', $year, $month);
             $bucket[$key] = ($bucket[$key] ?? 0) + $gaji->total();
+            $pokokBucket[$key] = ($pokokBucket[$key] ?? 0) + (int) $gaji->gaji_pokok;
         }
 
         ksort($bucket);
         $labels = [];
         $values = [];
+        $pokokValues = [];
         foreach ($bucket as $key => $amount) {
             [$year, $month] = array_map('intval', explode('-', (string) $key));
             $labels[] = $short[$month - 1].' '.$year;
             $values[] = $amount;
+            $pokokValues[] = $pokokBucket[$key] ?? 0;
         }
 
-        return [$labels, $values];
+        return [$labels, $values, $pokokValues];
     }
 
     /**
@@ -198,6 +206,7 @@ class PayrollChart
      *     filter_label: string,
      *     labels: list<string>,
      *     values: list<int>,
+     *     pokok_values: list<int>,
      *     growth_pct: list<float|null>,
      *     avg_growth_pct: float|null,
      *     total: int,
@@ -222,6 +231,7 @@ class PayrollChart
             'filter_label' => $filterLabel,
             'labels' => [],
             'values' => [],
+            'pokok_values' => [],
             'growth_pct' => [],
             'avg_growth_pct' => null,
             'total' => 0,

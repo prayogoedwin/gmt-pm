@@ -26,6 +26,13 @@ class GrafikGaji extends Page
 
     public string $tahun = 'all';
 
+    public string $tampil = 'both';
+
+    public static function showsBreakdown(): bool
+    {
+        return auth()->user()?->hasRole('super_admin') === true;
+    }
+
     public static function canAccess(): bool
     {
         return auth()->user()?->can('page_GrafikGaji') === true;
@@ -70,6 +77,6 @@ class GrafikGaji extends Page
     {
         $id = $this->karyawanId === '' ? null : (int) $this->karyawanId;
 
-        return app(PayrollChart::class)->series($id, $this->tahun);
+        return app(PayrollChart::class)->series($id, $this->tahun, self::showsBreakdown());
     }
 }

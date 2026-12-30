@@ -45,6 +45,16 @@
                     @endforeach
                 </select>
             </div>
+            @if (\App\Filament\Pages\GrafikGaji::showsBreakdown())
+                <div class="gmt-field">
+                    <label for="grafik-tampil">Tampilan</label>
+                    <select id="grafik-tampil" wire:model.live="tampil">
+                        <option value="both">Gaji pokok dan take home pay</option>
+                        <option value="pokok">Gaji pokok saja</option>
+                        <option value="take_home">Take home pay saja</option>
+                    </select>
+                </div>
+            @endif
         </div>
 
         @if ($series['needs_karyawan'])
@@ -74,7 +84,8 @@
                 @livewire(\App\Filament\Widgets\GajiChartWidget::class, [
                     'karyawanId' => (int) $karyawanId,
                     'tahun' => $tahun,
-                ], key('gaji-chart-'.$karyawanId.'-'.$tahun))
+                    'tampil' => $tampil,
+                ], key('gaji-chart-'.$karyawanId.'-'.$tahun.'-'.$tampil))
             @else
                 <p class="gmt-empty">Belum ada data gaji untuk filter ini.</p>
             @endif
